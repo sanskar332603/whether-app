@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather & Pollution App</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: linear-gradient(135deg, #c0d6e4, #ffffff);
+    }
+    .app-container {
+        background: rgba(255,255,255,0.95);
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        width: 370px;
+        text-align: center;
+    }
+    h2 { color: #1a2a6c; margin-bottom: 20px; }
+    input {
+        width: 80%;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid #87aade;
+        outline: none;
+        margin-bottom: 15px;
+        transition: 0.3s;
+    }
+    input:focus { border-color: #1a2a6c; box-shadow: 0 0 5px #87aade; }
+
+    button {
+        padding: 8px 15px;
+        background-color: #1a2a6c;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: 0.3s;
+        margin-bottom: 10px;
+    }
+    button:hover { background-color: #3b4cca; }
+
+    .result-box {
+        background: rgba(200,214,228,0.4);
+        padding: 15px;
+        margin-top: 20px;
+        border-radius: 10px;
+        text-align: left;
+    }
+    .error { color: red; margin-top: 10px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="app-container">
+    <h2>Weather & Pollution</h2>
+
+    <input type="text" id="cityInput" placeholder="Enter city name">
+
+    <button id="searchBtn">Get Weather & Pollution</button>
+
+    <div id="output"></div>
+
+    <p class="error" id="error"></p>
+</div>
+
+<script>
+const API_KEY = "2b3ab953b1b468f1c36eead190f7d419";
+
+document.getElementById("searchBtn").addEventListener("click", getData);
+
+function getData() {
+    const city = document.getElementById("cityInput").value.trim();
+    const errorBox = document.getElementById("error");
+    const output = document.getElementById("output");
+
+    if (city === "") {
+        errorBox.textContent = "Please enter a city name!";
+        output.innerHTML = "";
+        return;
+    }
+
+    errorBox.textContent = "";
+
+    // 1️⃣ GET WEATHER (Also returns LAT & LON)
+    fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`)
+        .then(res => {
+            if (!res.ok) throw new Error("City not found!");
+            return res.json();
+        })
+        .then(weather => {
+
+            const lat = weather.coord.lat;
+            const lon = weather.coord.lon;
+
+            // 2️⃣ GET POLLUTION DATA USING LAT & LON
+            fetch(`https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`)
+                .then(res => res.json())
+                .then(pollution => {
+                    const a = pollution.list[0].components;
+
+                    output.innerHTML = `
+                        <div class="result-box">
+                            <h3>${weather.name}, ${weather.sys.country}</h3>
+                            <p><strong>Temperature:</strong> ${weather.main.temp}°C</p>
+                            <p><strong>Weather:</strong> ${weather.weather[0].description}</p>
+                            <p><strong>PM2.5:</strong> ${a.pm2_5}</p>
+                            <p><strong>PM10:</strong> ${a.pm10}</p>
+                            <p><strong>AQI:</strong> ${pollution.list[0].main.aqi}</p>
+                            <p><strong>CO:</strong> ${a.co}</p>
+                            <p><strong>NO₂:</strong> ${a.no2}</p>
+                            <p><strong>SO₂:</strong> ${a.so2}</p>
+                            <p><strong>O₃:</strong> ${a.o3}</p>
+                        </div>
+                    `;
+                });
+        })
+        .catch(err => {
+            errorBox.textContent = err.message;
+            output.innerHTML = "";
+        });
+}
+
+// Enter key support
+document.getElementById("cityInput").addEventListener("keyup", (e) => {
+    if (e.key === "Enter") getData();
+});
+</script>
+</body>
+</html>
